@@ -305,7 +305,6 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 0 16px 40px; padding: 
 .wishlist-column { min-width: 0; padding: clamp(15px, 3vw, 25px); color: var(--ink); background: rgba(255,249,233,.97); border: 1px solid rgba(18,60,49,.3); border-radius: var(--radius); }
 .list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .list-heading h2 { margin: 0; color: var(--cranberry); font-family: "Mountains of Christmas", serif; font-size: clamp(2rem, 5vw, 2.7rem); line-height: 1; letter-spacing: .015em; }
-.list-heading p { margin: 5px 0 0; color: var(--muted); font-size: .82rem; }
 .add-button { flex: 0 0 auto; }
 
 .items { display: grid; gap: 15px; }

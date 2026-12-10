@@ -227,7 +227,7 @@ function render() {
     return `
       <section class="wishlist-column ${state.activeList === person.id ? "mobile-active" : ""}" data-owner="${person.id}" aria-labelledby="heading-${person.id}">
         <div class="list-heading">
-          <div><h2 id="heading-${person.id}">${escapeHtml(person.name)}’s Wishlist</h2><p>${person.id === state.person ? "Your wishes — your surprises stay secret" : "A little peek at what would make them smile"}</p></div>
+          <div><h2 id="heading-${person.id}">${escapeHtml(person.name)}’s Wishlist</h2></div>
           ${person.id === state.person ? `<button class="button primary add-button" type="button" data-owner="${person.id}">＋ Add a wish</button>` : ""}
         </div>
         <div class="items">${items.length ? items.map(renderCard).join("") : `<div class="empty-state"><span>🎁</span>No wishes here yet.</div>`}</div>
