@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b3028">
+  <meta name="description" content="A private Christmas wishlist for two.">
+  <title>Our Christmas Wishes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Mountains+of+Christmas:wght@400;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="aurora" aria-hidden="true">
+    <span class="aurora-ribbon aurora-ribbon-one"></span>
+    <span class="aurora-ribbon aurora-ribbon-two"></span>
+    <span class="aurora-ribbon aurora-ribbon-three"></span>
+  </div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="lights" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <section id="passcode-screen" class="gate screen" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <h1 id="gate-title">Christmas Wishes</h1>
+      <p>Enter your passcode to unwrap your wishlist.</p>
+      <form id="passcode-form">
+        <label for="passcode">Your passcode</label>
+        <div class="passcode-row">
+          <input id="passcode" type="password" autocomplete="current-password" required placeholder="A secret only we know">
+          <button type="submit" class="button primary">Unwrap</button>
+        </div>
+        <p id="passcode-error" class="form-error" role="alert" hidden>That passcode didn’t quite fit. Try again.</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="hero">
+      <div class="hero-inner">
+        <div>
+          <p class="eyebrow"></p>
+          <h1>Our Christmas Wishlist</h1>
+          <p id="countdown" class="countdown" aria-live="polite"></p>
+        </div>
+        <div class="header-tools">
+          <div id="sync-status" class="sync-status" title="Wishlist status" role="status">
+            <span class="sync-ornament" aria-hidden="true"></span>
+            <span id="sync-text" class="sr-only">Wishlist status</span>
+          </div>
+          <button id="switch-person" class="icon-button" type="button" title="Switch person">↔ <span id="current-person"></span></button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <aside id="elijah-note" class="private-note" aria-label="A private Christmas note for Elijah" hidden>
+        <button id="open-note" class="note-envelope" type="button" aria-label="Open private note" aria-controls="note-content" aria-expanded="false">
+          <span class="envelope-icon" aria-hidden="true"></span>
+          <span><small>Tap to open</small></span>
+        </button>
+        <div id="note-content" class="private-note-content" tabindex="-1" hidden>
+          <p>To my beautiful darling,</p>
+          <p>Another Christmas Day upcoming again for us, and theres nothing more that completes this season more than being with you. Thank you for making me the luckiest man alive, and as you do your christmas list please remember that you will always be the wish i have in my heart.</p>
+          <p class="private-note-signature">-Ref</p>
+        </div>
+      </aside>
+
+      <div class="mobile-tabs" id="mobile-tabs" role="tablist" aria-label="Choose a wishlist"></div>
+
+      <div id="lists" class="wishlist-grid"></div>
+
+    </main>
+
+    <footer>
+      <p id="footer-message"></p>
+    </footer>
+  </div>
+
+  <dialog id="item-dialog">
+    <form id="item-form" method="dialog">
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Tie a ribbon around it</p>
+          <h2 id="dialog-title">Add a wish</h2>
+        </div>
+        <button id="close-dialog" class="close-button" type="button" aria-label="Close">×</button>
+      </div>
+      <input id="item-id" type="hidden">
+      <input id="item-owner" type="hidden">
+      <label>Wish name <span aria-hidden="true">*</span>
+        <input id="item-name" maxlength="100" required placeholder="Something wonderful">
+      </label>
+      <label>Little note <span class="optional">optional</span>
+        <textarea id="item-note" maxlength="300" rows="3" placeholder="Size, color, or why you love it…"></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button id="cancel-dialog" class="button ghost" type="button">Cancel</button>
+        <button class="button primary" type="submit">Save wish</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sparkles" aria-hidden="true"></div>
+  <button id="clear-all-data" class="hidden-clear-button" type="button" aria-label="Clear all wishlist data" hidden></button>
+  <audio id="christmas-music" loop preload="auto" src="assets/christmas-music.mp3"></audio>
+  <!-- A classic deferred script also works when index.html is opened directly. -->
+  <script defer src="script.js"></script>
+</body>
+</html>
