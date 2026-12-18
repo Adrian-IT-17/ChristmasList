@@ -17,12 +17,12 @@ const APP_SETTINGS = {
 };
 
 const FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID_HERE",
-  storageBucket: "PASTE_YOUR_PROJECT.firebasestorage.app",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID_HERE",
-  appId: "PASTE_YOUR_APP_ID_HERE",
+  apiKey: "AIzaSyD7gRcK16cu8NklttHFYan6DeHM7Ss-GJk",
+  authDomain: "christmaslist-94456.firebaseapp.com",
+  projectId: "christmaslist-94456",
+  storageBucket: "christmaslist-94456.firebasestorage.app",
+  messagingSenderId: "612990341898",
+  appId: "1:612990341898:web:5d79e4dede0a695355a0f3",
 };
 /* =========================== END CONFIG ================================ */
 
@@ -42,6 +42,7 @@ const state = {
   person: localStorage.getItem(PERSON_KEY),
   activeList: localStorage.getItem(PERSON_KEY) || "you",
   firebase: null,
+  connecting: false,
   unsubscribe: null,
   syncPromise: null,
   noteOpened: false,
@@ -346,41 +347,46 @@ function removeItem(id) {
 }
 
 function firebaseIsConfigured() {
-  return FIREBASE_CONFIG.apiKey && !Object.values(FIREBASE_CONFIG).some(value => String(value).includes("PASTE_YOUR"));
+  return ["apiKey", "projectId", "appId"].every(key => {
+    const value = FIREBASE_CONFIG[key];
+    return typeof value === "string" && value.length > 0 && !value.includes("PASTE_YOUR");
+  });
 }
 
 async function connectFirebase() {
-  if (state.firebase || !firebaseIsConfigured()) {
-    if (!firebaseIsConfigured()) setSync("offline", "Local storage active");
+  if (state.firebase || state.connecting || !firebaseIsConfigured()) {
+    if (!firebaseIsConfigured()) setSync("offline", "Shared sync needs setup");
     return;
   }
+  state.connecting = true;
   setSync("syncing", "Connecting…");
   try {
-    const [{ initializeApp }, firestore] = await Promise.all([
+    const [{ initializeApp, getApps }, firestore] = await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
       import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`),
     ]);
-    const app = initializeApp(FIREBASE_CONFIG);
+    const app = getApps()[0] || initializeApp(FIREBASE_CONFIG);
     const db = firestore.getFirestore(app);
     try { await firestore.enableIndexedDbPersistence(db); } catch (error) { console.info("Firestore persistence unavailable; local cache is still active.", error.code); }
-    state.firebase = { ...firestore, db };
-
-    // A persistent room marker distinguishes a genuinely new space from an
-    // established space whose owners intentionally deleted every wish.
-    const roomRef = firestore.doc(db, "spaces", state.roomId);
-    const roomSnapshot = await firestore.getDoc(roomRef);
-    if (!roomSnapshot.exists()) {
+    const collectionRef = firestore.collection(db, "spaces", state.roomId, "items");
+    const migrationKey = `christmas-cloud-migrated-${FIREBASE_CONFIG.projectId}-${state.roomId}`;
+    // Each device uploads its pre-existing local wishes once, even when the
+    // other device has already created the shared list. Preserve remote copies.
+    if (!localStorage.getItem(migrationKey)) {
+      const remoteSnapshot = await firestore.getDocsFromServer(collectionRef);
+      const remoteIds = new Set(remoteSnapshot.docs.map(document => document.id));
       const queued = getQueue();
       const queuedIds = new Set(queued.map(operation => operation.id));
       state.items.forEach(item => {
-        if (!queuedIds.has(item.id)) queued.push({ type: "set", id: item.id, item });
+        if (!queuedIds.has(item.id) && !remoteIds.has(item.id)) {
+          queued.push({ type: "set", id: item.id, item });
+        }
       });
       setQueue(queued);
-      await firestore.setDoc(roomRef, { initialized: true, createdAt: Date.now() });
+      localStorage.setItem(migrationKey, "true");
     }
-    await flushQueue();
-    const collectionRef = firestore.collection(db, "spaces", state.roomId, "items");
-    state.unsubscribe = firestore.onSnapshot(collectionRef, snapshot => {
+    state.firebase = { ...firestore, db };
+    state.unsubscribe = firestore.onSnapshot(collectionRef, { includeMetadataChanges: true }, snapshot => {
       if (snapshot.metadata.fromCache && snapshot.empty && state.items.length) {
         setSync("syncing", "Checking for shared wishes…");
         return;
@@ -388,18 +394,30 @@ async function connectFirebase() {
       const oldDemoDocs = snapshot.docs.filter(docSnap => docSnap.data().sample);
       oldDemoDocs.forEach(docSnap => firestore.deleteDoc(docSnap.ref).catch(error => console.warn("Could not remove an old demo wish:", error)));
       const remoteItems = snapshot.docs.filter(docSnap => !docSnap.data().sample).map(docSnap => normalizeWish({ ...docSnap.data(), id: docSnap.id }));
-      state.items = remoteItems;
+      const merged = new Map(remoteItems.map(item => [item.id, item]));
+      getQueue().forEach(operation => {
+        if (operation.type === "delete") merged.delete(operation.id);
+        else merged.set(operation.id, normalizeWish(operation.item));
+      });
+      state.items = [...merged.values()];
       cacheItems();
       render();
-      setSync("synced", "All wishes saved");
+      if (snapshot.metadata.fromCache) setSync("offline", "Waiting for cloud connection");
+      else if (getQueue().length || snapshot.metadata.hasPendingWrites) setSync("syncing", "Saving wishes…");
+      else setSync("synced", "All wishes saved");
     }, error => {
       console.warn("Real-time updates unavailable:", error);
       setSync("offline", "Offline — showing saved wishes");
+      state.unsubscribe?.();
+      state.firebase = null;
     });
+    flushQueue();
   } catch (error) {
     console.warn("Firebase could not load; using local storage:", error);
     state.firebase = null;
     setSync("offline", "Saved here — cloud unavailable");
+  } finally {
+    state.connecting = false;
   }
 }
 
