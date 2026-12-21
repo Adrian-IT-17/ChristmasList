@@ -55,6 +55,9 @@ const elements = {
   passcodeForm: $("#passcode-form"), passcode: $("#passcode"), passcodeError: $("#passcode-error"),
   lists: $("#lists"), tabs: $("#mobile-tabs"), privateNote: $("#elijah-note"),
   openNote: $("#open-note"), noteContent: $("#note-content"),
+  openSecondNote: $("#open-second-note"),
+  itineraryDialog: $("#itinerary-dialog"),
+  closeItinerary: $("#close-itinerary"),
   clearAllData: $("#clear-all-data"),
   sync: $("#sync-status"), syncText: $("#sync-text"),
   dialog: $("#item-dialog"), form: $("#item-form"), toast: $("#toast"),
@@ -154,29 +157,56 @@ function showToast(message) {
   showToast.timer = setTimeout(() => elements.toast.classList.remove("show"), 2600);
 }
 
-let musicRetryArmed = false;
+function playSurpriseSound() {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  const audioContext = new AudioContextClass();
+  const now = audioContext.currentTime;
+  const gain = audioContext.createGain();
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.16, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+  gain.connect(audioContext.destination);
+
+  [880, 1318.51, 1760].forEach((frequency, index) => {
+    const oscillator = audioContext.createOscillator();
+    oscillator.type = "triangle";
+    oscillator.frequency.value = frequency;
+    oscillator.connect(gain);
+    oscillator.start(now + index * 0.08);
+    oscillator.stop(now + 1.05);
+  });
+  setTimeout(() => audioContext.close(), 1200);
+}
+
+const music = $("#christmas-music");
+music.volume = 0.24;
+const musicGestures = ["click", "touchend", "keydown"];
 async function startMusic() {
-  const audio = $("#christmas-music");
-  audio.volume = 0.24;
+  if (!music.paused) return;
   try {
-    await audio.play();
+    await music.play();
   } catch {
-    // Audible autoplay is commonly blocked. Retry invisibly on the first
-    // interaction after the wishlist is unlocked—no toggle is required.
-    if (musicRetryArmed) return;
-    musicRetryArmed = true;
-    const retry = () => {
-      if (elements.app.hidden) return;
-      audio.play().then(() => {
-        document.removeEventListener("pointerdown", retry);
-        document.removeEventListener("keydown", retry);
-        musicRetryArmed = false;
-      }).catch(() => {});
-    };
-    document.addEventListener("pointerdown", retry);
-    document.addEventListener("keydown", retry);
+    // Autoplay can be blocked even on the passcode screen.
+    for (const type of musicGestures) document.addEventListener(type, startMusic, true);
   }
 }
+music.addEventListener("playing", () => {
+  for (const type of musicGestures) document.removeEventListener(type, startMusic, true);
+});
+
+// Retry when the tab returns from the background. Mobile browsers can
+// suspend media while hidden, but the Surprise button is not required.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    startMusic();
+    updateCountdown();
+  }
+});
+window.addEventListener("pageshow", () => {
+  startMusic();
+  updateCountdown();
+});
 
 function personName(id) { return PEOPLE.find(person => person.id === id)?.name || "Someone"; }
 
@@ -185,7 +215,10 @@ function updateCountdown() {
   let christmas = new Date(now.getFullYear(), 11, 25);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (today > christmas) christmas = new Date(now.getFullYear() + 1, 11, 25);
-  const days = Math.ceil((christmas - today) / 86400000);
+  const calendarDay = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const days = (calendarDay(christmas) - calendarDay(today)) / 86400000;
+  clearTimeout(updateCountdown.timer);
+  updateCountdown.timer = setTimeout(updateCountdown, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now);
   $("#countdown").textContent = days === 0 ? "Christmas is here! Merry Christmas ♥" : `${days} ${days === 1 ? "sleep" : "sleeps"} until Christmas`;
 }
 
@@ -221,6 +254,7 @@ function render() {
   elements.openNote.hidden = state.person !== "her" || state.noteOpened;
   elements.noteContent.hidden = state.person !== "her" || !state.noteOpened;
   elements.openNote.setAttribute("aria-expanded", String(state.noteOpened));
+  elements.openSecondNote.hidden = state.person !== "her";
   elements.clearAllData.hidden = state.person !== "you";
   elements.tabs.innerHTML = PEOPLE.map(person => `<button class="tab-button ${state.activeList === person.id ? "active" : ""}" role="tab" aria-selected="${state.activeList === person.id}" data-owner="${person.id}">${escapeHtml(person.name)}</button>`).join("");
   elements.lists.innerHTML = PEOPLE.map(person => {
@@ -237,7 +271,7 @@ function render() {
 }
 
 function initialisePersonalText() {
-  $("#footer-message").textContent = "Our 4th Christmas together<3";
+  $("#footer-message").textContent = "Celebrating our 4th Christmas together";
   $("#current-person").textContent = state.person ? `I’m ${personName(state.person)}` : "Switch person";
   updateCountdown();
 }
@@ -251,7 +285,6 @@ function choosePerson(id) {
   elements.app.hidden = false;
   initialisePersonalText();
   render();
-  startMusic();
   connectFirebase();
 }
 
@@ -423,9 +456,15 @@ async function connectFirebase() {
 
 elements.passcodeForm.addEventListener("submit", async event => {
   event.preventDefault();
+  startMusic();
   const valid = await unlock(elements.passcode.value);
   elements.passcodeError.hidden = valid;
-  if (!valid) { elements.passcode.select(); elements.passcode.closest(".gate-card").animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 }); }
+  if (!valid) {
+    elements.passcode.select();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      elements.passcode.closest(".gate-card").animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 });
+    }
+  }
 });
 
 elements.tabs.addEventListener("click", event => {
@@ -439,6 +478,28 @@ elements.openNote.addEventListener("click", event => {
   state.noteOpened = true;
   render();
   requestAnimationFrame(() => elements.noteContent.focus?.());
+});
+
+elements.openSecondNote.addEventListener("click", () => {
+  if (state.person !== "her") return;
+  try {
+    if (typeof elements.itineraryDialog.showModal === "function") elements.itineraryDialog.showModal();
+    else elements.itineraryDialog.setAttribute("open", "");
+  } catch (error) {
+    console.warn("Native modal unavailable, opening the itinerary inline:", error);
+    elements.itineraryDialog.setAttribute("open", "");
+  }
+  try { playSurpriseSound(); } catch (error) { console.warn("Bell unavailable", error); }
+});
+
+function closeItinerary() {
+  if (typeof elements.itineraryDialog.close === "function") elements.itineraryDialog.close();
+  else elements.itineraryDialog.removeAttribute("open");
+}
+
+elements.closeItinerary.addEventListener("click", closeItinerary);
+elements.itineraryDialog.addEventListener("click", event => {
+  if (event.target === elements.itineraryDialog) closeItinerary();
 });
 
 let swipeStartX = null;
@@ -500,6 +561,9 @@ $("#switch-person").addEventListener("click", () => {
   sessionStorage.removeItem(UNLOCKED_KEY);
   localStorage.removeItem(PERSON_KEY);
   state.person = null;
+  elements.clearAllData.hidden = true;
+  elements.toast.classList.remove("show");
+  elements.toast.textContent = "";
   state.activeList = "you";
   elements.app.hidden = true;
   elements.passcode.value = "";
@@ -557,6 +621,7 @@ function startSnow() {
   resize(); addEventListener("resize", resize); draw();
 }
 
+startMusic();
 loadInitialItems();
 initialisePersonalText();
 startSnow();

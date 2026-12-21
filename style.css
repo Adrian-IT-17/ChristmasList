@@ -243,6 +243,9 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 0 16px 40px; padding: 
 .private-note {
   width: min(680px, 100%);
   margin: 0 auto 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 .note-envelope {
   min-height: 72px;
@@ -259,6 +262,27 @@ main { width: min(1220px, 100%); margin: 0 auto; padding: 0 16px 40px; padding: 
   font-family: "Playfair Display", serif;
 }
 .note-envelope:hover { border-color: var(--cranberry); transform: translateY(-2px); }
+.note-envelope-secondary {
+  position: relative;
+  margin-top: 0;
+  min-height: 58px;
+  will-change: left;
+  animation: mail-button-urgency 1.8s ease-in-out infinite;
+  animation-play-state: running;
+}
+.note-envelope-secondary .envelope-icon {
+  transform: scale(.82);
+}
+@keyframes mail-button-urgency {
+  0%, 100% { left: 0; }
+  12% { left: -4px; }
+  24% { left: 4px; }
+  36% { left: -4px; }
+  48% { left: 4px; }
+  60% { left: -3px; }
+  72% { left: 3px; }
+  84% { left: -2px; }
+}
 .note-envelope span:last-child { display: grid; text-align: left; }
 .note-envelope small { color: #65716d; font-family: "DM Sans", sans-serif; }
 .envelope-icon {
@@ -340,8 +364,26 @@ footer { padding: 30px 20px 40px; padding: 30px max(20px, env(safe-area-inset-ri
 footer p { margin: 8px 0 0; font-family: "Playfair Display", serif; }
 
 dialog { width: min(calc(100% - 28px), 570px); max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 0; color: var(--ink); background: var(--cream); border: 1px solid rgba(18,60,49,.35); border-radius: 22px; box-shadow: 0 25px 80px rgba(0,0,0,.45); -webkit-overflow-scrolling: touch; }
+dialog[open] { display: block; }
 dialog::backdrop { background: rgba(2,20,16,.72); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 #item-form { display: grid; gap: 16px; padding: 25px; }
+.itinerary-dialog { width: min(calc(100% - 28px), 650px); }
+.itinerary-dialog .dialog-heading { justify-content: flex-end; }
+#itinerary-title { margin: 0 0 14px; text-align: center; text-wrap: balance; font: 700 clamp(1.25rem, 5vw, 1.65rem)/1.3 "Playfair Display", serif; letter-spacing: .04em; }
+.itinerary-date { text-align: center; }
+.itinerary-content { max-height: min(82dvh, 760px); overflow-y: auto; padding: 25px; -webkit-overflow-scrolling: touch; }
+.itinerary-date { width: fit-content; margin: 0 auto 22px; padding: 7px 14px; color: var(--cranberry); background: rgba(164,38,60,.08); border: 1px solid rgba(164,38,60,.22); border-radius: 999px; font-weight: 800; letter-spacing: .02em; }
+.schedule { position: relative; display: grid; gap: 8px; margin-bottom: 28px; padding-left: 15px; }
+.schedule::before { content: ""; position: absolute; top: 7px; bottom: 7px; left: 4px; width: 2px; background: rgba(164,38,60,.24); }
+.schedule > div { position: relative; display: grid; grid-template-columns: minmax(118px, .8fr) 1.2fr; gap: 12px; align-items: baseline; padding: 11px 12px; color: var(--ink); background: rgba(255,255,255,.58); border: 1px solid rgba(18,60,49,.12); border-radius: 9px; }
+.schedule > div::before { content: ""; position: absolute; left: -16px; top: 16px; width: 7px; height: 7px; background: var(--cranberry); border: 2px solid var(--cream); border-radius: 50%; }
+.schedule time { color: var(--cranberry); font-size: .82rem; font-weight: 800; }
+.schedule span { font-size: .9rem; }
+.schedule small { color: var(--muted); font-size: .75rem; }
+.itinerary-letter { padding: 32px; color: var(--ink); background: rgba(255,249,233,.8); border: 1px solid rgba(18,60,49,.25); border-radius: 14px; font-family: "Playfair Display", serif; line-height: 1.9; }
+.itinerary-letter h3 { margin: 0 0 24px; color: var(--cranberry); font-size: 1.45rem; line-height: 1.25; letter-spacing: .01em; }
+.itinerary-letter p { margin: 0 0 1.5em; }
+.itinerary-letter p:last-child { margin-bottom: 0; }
 .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; }
 .dialog-heading h2 { margin: 0; color: var(--cranberry); font-family: "Mountains of Christmas", serif; font-size: 2.3rem; line-height: 1.1; letter-spacing: .015em; }
 .close-button { width: 44px; height: 44px; color: var(--ink); background: transparent; border: 0; border-radius: 50%; font-size: 1.9rem; }
@@ -389,6 +431,10 @@ dialog::backdrop { background: rgba(2,20,16,.72); -webkit-backdrop-filter: blur(
   .passcode-row { grid-template-columns: 1fr; }
   dialog { width: min(calc(100% - 20px), 570px); border-radius: 20px; }
   #item-form { padding: 20px; }
+  .itinerary-dialog { width: min(calc(100% - 20px), 650px); }
+  .itinerary-content { max-height: 82dvh; padding: 20px; }
+  .schedule > div { grid-template-columns: 1fr; gap: 2px; }
+  .itinerary-letter { padding: 26px 20px; }
 }
 
 @media (max-width: 420px) {
@@ -403,4 +449,5 @@ dialog::backdrop { background: rgba(2,20,16,.72); -webkit-backdrop-filter: blur(
   #snow { display: none; }
   .aurora { opacity: .4; }
   .aurora-ribbon { animation: none !important; }
+  .note-envelope-secondary { animation: none !important; }
 }
