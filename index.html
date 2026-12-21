@@ -145,7 +145,10 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="sparkles" aria-hidden="true"></div>
   <button id="clear-all-data" class="hidden-clear-button" type="button" aria-label="Clear all wishlist data" hidden></button>
-  <audio id="christmas-music" loop preload="auto" src="assets/christmas-music.mp3"></audio>
+  <audio id="christmas-music" loop preload="auto">
+    <source src="christmas-music.mp3" type="audio/mpeg">
+    <source src="assets/christmas-music.mp3" type="audio/mpeg">
+  </audio>
   <!-- A classic deferred script also works when index.html is opened directly. -->
   <script defer src="script.js"></script>
 </body>
